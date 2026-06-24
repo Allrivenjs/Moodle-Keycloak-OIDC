@@ -45,7 +45,7 @@ $string['setting_require_confirmation_desc'] = 'If unchecked, accounts are auto-
 $string['settings_logout_heading'] = 'Federated logout (single logout)';
 $string['settings_logout_heading_desc'] = 'When a user logs out of this aula, also end the Keycloak SSO session (RP-Initiated logout), so any other app on the same realm (e.g. the WordPress site) is no longer authenticated. Note: the core OAuth2 engine does not store the id_token, so Keycloak shows a one-click confirmation page. A fully silent logout would require the auth_oidc engine.';
 $string['setting_logout_enabled'] = 'Log out of Keycloak on logout';
-$string['setting_logout_enabled_desc'] = 'When enabled, the aula logout redirects to Keycloak to end the realm SSO session. Only affects users who logged in through Keycloak (OAuth2); the local admin uses the normal logout.';
+$string['setting_logout_enabled_desc'] = 'When enabled, the aula logout redirects to Keycloak to end the realm SSO session. Affects all authenticated users (including bridge-provisioned ones with auth=manual); site admins use the normal logout (emergency local access).';
 $string['setting_post_logout_redirect'] = 'Post-logout return URL';
 $string['setting_post_logout_redirect_desc'] = 'Where Keycloak sends the browser after ending the SSO session. Empty = aula home. To also end the WordPress session, point it at the bridge coordinated-logout endpoint (e.g. https://adipa.mx/?adipa_bridge_logout=1). This URL must be listed in the client\'s "Valid post logout redirect URIs" in Keycloak.';
 

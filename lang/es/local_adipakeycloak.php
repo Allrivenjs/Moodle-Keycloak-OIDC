@@ -45,7 +45,7 @@ $string['setting_require_confirmation_desc'] = 'Si se desmarca, las cuentas se c
 $string['settings_logout_heading'] = 'Logout federado (single logout)';
 $string['settings_logout_heading_desc'] = 'Al cerrar sesión en el aula, también se cierra la sesión SSO en Keycloak (RP-Initiated logout). Así, cualquier otra app del mismo realm (por ejemplo el sitio WordPress) deja de estar autenticada. Nota: el motor OAuth2 del núcleo no guarda el id_token, por lo que Keycloak mostrará una página de confirmación de un clic. Para logout silencioso se requeriría el motor auth_oidc.';
 $string['setting_logout_enabled'] = 'Cerrar sesión en Keycloak al salir';
-$string['setting_logout_enabled_desc'] = 'Si está activo, el logout del aula redirige a Keycloak para cerrar la sesión SSO del realm. Solo afecta a usuarios que entraron por Keycloak (OAuth2); el admin local sale con el logout normal.';
+$string['setting_logout_enabled_desc'] = 'Si está activo, el logout del aula redirige a Keycloak para cerrar la sesión SSO del realm. Afecta a todos los usuarios autenticados (incluidos los provisionados por el bridge WP con auth=manual); los administradores del sitio salen con el logout normal (acceso local de emergencia).';
 $string['setting_post_logout_redirect'] = 'URL de retorno tras el logout';
 $string['setting_post_logout_redirect_desc'] = 'A dónde manda Keycloak el navegador después de cerrar la sesión SSO. Vacío = home del aula. Para cerrar también la sesión de WordPress, apuntar al endpoint coordinado del bridge (ej. https://adipa.mx/?adipa_bridge_logout=1). Esta URL debe estar en "Valid post logout redirect URIs" del client en Keycloak.';
 

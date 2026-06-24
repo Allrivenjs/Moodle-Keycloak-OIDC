@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-06-24
+
+- **Fix gating del logout federado.** El hook filtraba por `$USER->auth ===
+  'oauth2'`, pero en la topología ADIPA el login del aula está delegado a
+  WordPress (`$CFG->alternateloginurl`) y los usuarios llegan por el handoff
+  del bridge con `auth=manual` (29k usuarios, ninguno oauth2) → el hook nunca
+  disparaba. Ahora dispara para cualquier usuario autenticado no-guest; solo se
+  excluye a los site admins (acceso local de emergencia).
+
 ## 1.1.0 — 2026-06-24
 
 - **Logout federado (single logout) con Keycloak.** Nuevo hook

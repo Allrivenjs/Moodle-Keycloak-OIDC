@@ -56,10 +56,18 @@ function local_adipakeycloak_settings_updated(): void {
  *
  * Fired on every request via `get_plugins_with_function('after_config')`
  * (lib/setup.php), right after the session is started and `$USER` is set up.
- * We act only on `/login/logout.php`, only for users authenticated through the
- * OAuth2 engine, and only with a valid sesskey (so core still renders its own
- * confirmation page for unauthenticated/forged hits). We tear down the Moodle
- * session first, then hand the browser to Keycloak's RP-Initiated logout.
+ * We act only on `/login/logout.php`, for any authenticated non-admin user, and
+ * only with a valid sesskey (so core still renders its own confirmation page for
+ * unauthenticated/forged hits). We tear down the Moodle session first, then hand
+ * the browser to Keycloak's RP-Initiated logout.
+ *
+ * Why not gate on `$USER->auth === 'oauth2'`: in the ADIPA topology the aula
+ * login is delegated to WordPress (`$CFG->alternateloginurl`), so users arrive
+ * through the WordPress→bridge SSO handoff and are provisioned with
+ * `auth=manual` — yet they DO hold a live Keycloak SSO session (they signed in
+ * to WP via Keycloak). Gating on the oauth2 engine would skip every real user.
+ * We instead skip only site admins, to preserve emergency local login if
+ * Keycloak is unreachable.
  *
  * Note on UX: core auth_oauth2 never stores the OIDC `id_token`, so we cannot
  * pass `id_token_hint`. Keycloak (>= 18) therefore shows a one-click logout
@@ -67,7 +75,7 @@ function local_adipakeycloak_settings_updated(): void {
  * `auth_oidc` (which persists the id_token). See README → "Logout federado".
  */
 function local_adipakeycloak_after_config(): void {
-    global $USER, $CFG;
+    global $CFG;
 
     // Never interfere with non-interactive entry points or during install/upgrade.
     if (CLI_SCRIPT
@@ -90,9 +98,12 @@ function local_adipakeycloak_after_config(): void {
         return;
     }
 
-    // Only users who logged in through the OAuth2 engine (Keycloak). Leave the
-    // local admin / manual accounts to the normal Moodle-only logout.
-    if (!isloggedin() || isguestuser() || ($USER->auth ?? '') !== 'oauth2') {
+    // Every authenticated, non-guest user reaches the aula with a live Keycloak
+    // SSO session (directly via the OAuth2 button, or via the WordPress bridge
+    // handoff — those carry auth=manual), so we federate their logout. Site
+    // admins are left to the normal Moodle-only logout to preserve emergency
+    // local access if Keycloak is down.
+    if (!isloggedin() || isguestuser() || is_siteadmin()) {
         return;
     }
 

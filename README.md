@@ -80,8 +80,8 @@ motor**.
 
 `lib.php` registra `local_adipakeycloak_after_config()` (callback `after_config`
 de `lib/setup.php`, corre tras iniciar sesión con `$USER` listo). En el endpoint
-`/login/logout.php`, solo para usuarios que entraron por OAuth2 y con `sesskey`
-válido:
+`/login/logout.php`, para cualquier usuario autenticado **no-admin** y con
+`sesskey` válido:
 
 ```
 "Cerrar sesión" en el aula
@@ -92,8 +92,16 @@ válido:
    → vuelve a post_logout_redirect_uri (home del aula, o el endpoint del WP)
 ```
 
-El admin local (`manual`) y los invitados **no** se ven afectados: salen con el
-logout normal de Moodle.
+Los **administradores del sitio** (`is_siteadmin`) y los invitados **no** se ven
+afectados: salen con el logout normal de Moodle (preserva el acceso local de
+emergencia si Keycloak está caído).
+
+> **Importante — topología ADIPA:** el login del aula está delegado a WordPress
+> vía `$CFG->alternateloginurl`, así que los usuarios reales llegan por el
+> handoff SSO del bridge y quedan con `auth=manual` (no `oauth2`), pero **sí**
+> tienen sesión SSO viva en Keycloak (entraron a WP por Keycloak). Por eso el
+> hook **no** filtra por `auth=oauth2`: lo haría saltarse a todos los usuarios
+> reales. Filtra solo a los site admins.
 
 ### Cerrar también WordPress
 
