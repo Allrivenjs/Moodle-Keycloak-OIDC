@@ -63,8 +63,53 @@ local/adipakeycloak/            <- el repo se monta aquí dentro del aula
 | `kc_client_secret` | `••••` | secret del client |
 | `show_on_login` | ✓ | muestra el botón en el login |
 | `require_confirmation` | ✗ | sin confirmación por email (auto-create) |
+| `kc_logout_enabled` | ✓ | cierra la sesión SSO de Keycloak al salir del aula |
+| `kc_post_logout_redirect` | (vacío) | a dónde vuelve tras el logout; vacío = home del aula |
 
 Al **guardar**, el plugin re-aprovisiona el issuer automáticamente.
+
+---
+
+## Logout federado (single logout)
+
+`auth_oauth2` del núcleo **solo destruye la sesión local de Moodle** al salir:
+nunca contacta el `end_session_endpoint`, así que la sesión SSO del realm
+queda viva y otras apps del mismo realm (ej. el WordPress) seguirían
+autenticadas. El plugin cierra esa brecha **sin parchear el core ni cambiar de
+motor**.
+
+`lib.php` registra `local_adipakeycloak_after_config()` (callback `after_config`
+de `lib/setup.php`, corre tras iniciar sesión con `$USER` listo). En el endpoint
+`/login/logout.php`, solo para usuarios que entraron por OAuth2 y con `sesskey`
+válido:
+
+```
+"Cerrar sesión" en el aula
+   → require_logout()  (mata la sesión Moodle, dispara eventos/hooks normales)
+   → redirige a Keycloak end_session_endpoint
+        ?client_id=<aula-...-oidc>&post_logout_redirect_uri=<retorno>
+   → Keycloak cierra la sesión SSO del realm
+   → vuelve a post_logout_redirect_uri (home del aula, o el endpoint del WP)
+```
+
+El admin local (`manual`) y los invitados **no** se ven afectados: salen con el
+logout normal de Moodle.
+
+### Cerrar también WordPress
+
+Apuntar `kc_post_logout_redirect` al endpoint coordinado del bridge
+(ej. `https://adipa.mx/?adipa_bridge_logout=1`) encadena el cierre de la sesión
+WP. Esa URL **debe** estar en *Valid post logout redirect URIs* del client en
+Keycloak.
+
+### Limitación: confirmación de un clic
+
+El motor `auth_oauth2` **no guarda el `id_token`**, por lo que no podemos enviar
+`id_token_hint`. Keycloak (≥ 18) muestra entonces una **página de confirmación
+de un clic** ("¿Cerrar sesión?"). Para un logout **silencioso** (sin esa
+página) haría falta el motor contrib `auth_oidc`, que sí persiste el id_token y
+soporta single sign-out nativo; el provisioner de este plugin puede convivir con
+él. Mientras tanto, el cierre SSO funciona correctamente con ese clic extra.
 
 ---
 

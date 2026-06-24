@@ -44,3 +44,93 @@ function local_adipakeycloak_settings_updated(): void {
         debugging('local_adipakeycloak provisioning failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
     }
 }
+
+/**
+ * Federated (single) logout with Keycloak.
+ *
+ * The core `auth_oauth2` engine only destroys the local Moodle session on
+ * logout — it never contacts Keycloak's `end_session_endpoint`, so the SSO
+ * session at the realm stays alive (and any other app on the same realm, e.g.
+ * the WordPress site, would silently re-authenticate). This hook closes that
+ * gap without patching core or swapping the auth engine.
+ *
+ * Fired on every request via `get_plugins_with_function('after_config')`
+ * (lib/setup.php), right after the session is started and `$USER` is set up.
+ * We act only on `/login/logout.php`, only for users authenticated through the
+ * OAuth2 engine, and only with a valid sesskey (so core still renders its own
+ * confirmation page for unauthenticated/forged hits). We tear down the Moodle
+ * session first, then hand the browser to Keycloak's RP-Initiated logout.
+ *
+ * Note on UX: core auth_oauth2 never stores the OIDC `id_token`, so we cannot
+ * pass `id_token_hint`. Keycloak (>= 18) therefore shows a one-click logout
+ * confirmation page. For a fully silent logout the engine would need to be
+ * `auth_oidc` (which persists the id_token). See README → "Logout federado".
+ */
+function local_adipakeycloak_after_config(): void {
+    global $USER, $CFG;
+
+    // Never interfere with non-interactive entry points or during install/upgrade.
+    if (CLI_SCRIPT
+            || (defined('AJAX_SCRIPT') && AJAX_SCRIPT)
+            || (defined('WS_SERVER') && WS_SERVER)
+            || (defined('PHPUNIT_TEST') && PHPUNIT_TEST)
+            || during_initial_install()
+            || !empty($CFG->upgraderunning)) {
+        return;
+    }
+
+    // Feature flag (on by default once a logout endpoint is provisioned).
+    if (!get_config('local_adipakeycloak', 'kc_logout_enabled')) {
+        return;
+    }
+
+    // Only the core logout endpoint.
+    $script = (string) ($_SERVER['SCRIPT_NAME'] ?? '');
+    if (substr($script, -strlen('/login/logout.php')) !== '/login/logout.php') {
+        return;
+    }
+
+    // Only users who logged in through the OAuth2 engine (Keycloak). Leave the
+    // local admin / manual accounts to the normal Moodle-only logout.
+    if (!isloggedin() || isguestuser() || ($USER->auth ?? '') !== 'oauth2') {
+        return;
+    }
+
+    // Mirror core's CSRF protection: act only on a valid sesskey. Otherwise let
+    // core render its own logout confirmation page (and re-enter here on submit).
+    if (!confirm_sesskey(optional_param('sesskey', '', PARAM_RAW))) {
+        return;
+    }
+
+    // Resolve the Keycloak end_session endpoint from the saved settings.
+    $cfg = \local_adipakeycloak\provisioner::config_from_settings();
+    if (empty($cfg['baseurl']) || empty($cfg['realm']) || empty($cfg['clientid'])) {
+        return; // Not configured — fall through to the normal Moodle logout.
+    }
+    $endpoints = \local_adipakeycloak\provisioner::endpoints($cfg['baseurl'], $cfg['realm']);
+    $endsession = $endpoints['end_session_endpoint'] ?? '';
+    if ($endsession === '') {
+        return;
+    }
+
+    // Where Keycloak sends the browser after killing the SSO session. Defaults
+    // to the aula home. Point it at the WordPress coordinated-logout endpoint
+    // (e.g. https://adipa.mx/?adipa_bridge_logout=1) to also close the WP
+    // session — that URL must be whitelisted in the client's
+    // "Valid post logout redirect URIs".
+    $postlogout = trim((string) get_config('local_adipakeycloak', 'kc_post_logout_redirect'));
+    if ($postlogout === '') {
+        $postlogout = $CFG->wwwroot . '/';
+    }
+
+    // Tear down the Moodle session first (fires the normal logout events/hooks),
+    // then redirect to Keycloak for the federated logout.
+    require_logout();
+
+    $url = $endsession . '?' . http_build_query([
+        'client_id'                => $cfg['clientid'],
+        'post_logout_redirect_uri' => $postlogout,
+    ], '', '&', PHP_QUERY_RFC3986);
+
+    redirect($url);
+}

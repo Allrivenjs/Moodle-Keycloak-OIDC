@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 — 2026-06-24
+
+- **Logout federado (single logout) con Keycloak.** Nuevo hook
+  `local_adipakeycloak_after_config()` en `lib.php`: al cerrar sesión en el aula
+  (`/login/logout.php`), para usuarios OAuth2 y con sesskey válido, mata la
+  sesión Moodle y redirige al `end_session_endpoint` de Keycloak (RP-Initiated
+  logout) para cerrar la sesión SSO del realm. Así las demás apps del realm
+  (ej. WordPress) dejan de estar autenticadas.
+- Nuevos settings: `kc_logout_enabled` (on por defecto) y
+  `kc_post_logout_redirect` (URL de retorno; vacío = home del aula; puede
+  apuntar al endpoint coordinado del bridge WP).
+- `cli/status.php` ahora reporta el estado del logout federado.
+- Limitación conocida: `auth_oauth2` no guarda el `id_token`, por lo que
+  Keycloak muestra una confirmación de un clic. Logout silencioso requeriría
+  `auth_oidc`. Ver README → "Logout federado".
+
 ## 1.0.0 — 2026-06-17
 
 - Versión inicial de `local_adipakeycloak`.

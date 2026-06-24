@@ -38,6 +38,11 @@ cli_writeln('client_secret:  ' . ($cfg['clientsecret'] ? '(set)' : '(vacío)'));
 $enabled = array_filter(explode(',', (string) get_config('core', 'auth')));
 cli_writeln('auth_oauth2:    ' . (in_array('oauth2', $enabled, true) ? 'habilitado' : 'DESHABILITADO'));
 
+$logouton = (int) get_config('local_adipakeycloak', 'kc_logout_enabled');
+$postlogout = (string) get_config('local_adipakeycloak', 'kc_post_logout_redirect');
+cli_writeln('logout federado: ' . ($logouton ? 'habilitado' : 'deshabilitado'));
+cli_writeln('post_logout:    ' . ($postlogout !== '' ? $postlogout : $CFG->wwwroot . '/ (default home)'));
+
 $found = false;
 foreach (\core\oauth2\issuer::get_records() as $issuer) {
     if ($issuer->get('name') === \local_adipakeycloak\provisioner::ISSUER_NAME) {

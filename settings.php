@@ -104,5 +104,30 @@ if ($hassiteconfig) {
     $setting->set_updatedcallback($callback);
     $settings->add($setting);
 
+    // --- Logout federado (single logout con Keycloak) -----------------------
+
+    $settings->add(new admin_setting_heading(
+        'local_adipakeycloak/logout_heading',
+        get_string('settings_logout_heading', 'local_adipakeycloak'),
+        get_string('settings_logout_heading_desc', 'local_adipakeycloak')
+    ));
+
+    // Master switch for the federated logout hook (lib.php after_config).
+    $settings->add(new admin_setting_configcheckbox(
+        'local_adipakeycloak/kc_logout_enabled',
+        get_string('setting_logout_enabled', 'local_adipakeycloak'),
+        get_string('setting_logout_enabled_desc', 'local_adipakeycloak'),
+        1
+    ));
+
+    // Optional post-logout landing URL (must be whitelisted in the KC client).
+    $settings->add(new admin_setting_configtext(
+        'local_adipakeycloak/kc_post_logout_redirect',
+        get_string('setting_post_logout_redirect', 'local_adipakeycloak'),
+        get_string('setting_post_logout_redirect_desc', 'local_adipakeycloak'),
+        '',
+        PARAM_URL
+    ));
+
     $ADMIN->add('localplugins', $settings);
 }
