@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_adipakeycloak';
-$plugin->version   = 2026062401;
-$plugin->release   = '1.1.1';
+$plugin->version   = 2026062402;
+$plugin->release   = '1.2.0';
 $plugin->requires  = 2022112800; // Moodle 4.1.
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->dependencies = [];

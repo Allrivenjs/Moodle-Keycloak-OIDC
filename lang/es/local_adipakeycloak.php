@@ -46,8 +46,10 @@ $string['settings_logout_heading'] = 'Logout federado (single logout)';
 $string['settings_logout_heading_desc'] = 'Al cerrar sesión en el aula, también se cierra la sesión SSO en Keycloak (RP-Initiated logout). Así, cualquier otra app del mismo realm (por ejemplo el sitio WordPress) deja de estar autenticada. Nota: el motor OAuth2 del núcleo no guarda el id_token, por lo que Keycloak mostrará una página de confirmación de un clic. Para logout silencioso se requeriría el motor auth_oidc.';
 $string['setting_logout_enabled'] = 'Cerrar sesión en Keycloak al salir';
 $string['setting_logout_enabled_desc'] = 'Si está activo, el logout del aula redirige a Keycloak para cerrar la sesión SSO del realm. Afecta a todos los usuarios autenticados (incluidos los provisionados por el bridge WP con auth=manual); los administradores del sitio salen con el logout normal (acceso local de emergencia).';
-$string['setting_post_logout_redirect'] = 'URL de retorno tras el logout';
-$string['setting_post_logout_redirect_desc'] = 'A dónde manda Keycloak el navegador después de cerrar la sesión SSO. Vacío = home del aula. Para cerrar también la sesión de WordPress, apuntar al endpoint coordinado del bridge (ej. https://adipa.mx/?adipa_bridge_logout=1). Esta URL debe estar en "Valid post logout redirect URIs" del client en Keycloak.';
+$string['setting_logout_delegate_url'] = 'URL de delegación de logout (recomendado)';
+$string['setting_logout_delegate_url_desc'] = 'Camino preferido en despliegues con WordPress al frente. Si se define, al salir del aula se cierra la sesión Moodle y se redirige a esta URL en vez de contactar Keycloak directo. Apuntar al endpoint de logout coordinado de WP (ej. https://adipa.mx/sesion/logout-moodle), que cierra la sesión de WordPress y hace el logout SSO de Keycloak de forma SILENCIOSA (WP tiene el id_token). No requiere cambios en Keycloak. Si se deja vacío, se usa el logout directo contra Keycloak (con confirmación).';
+$string['setting_post_logout_redirect'] = 'URL de retorno tras el logout (solo fallback)';
+$string['setting_post_logout_redirect_desc'] = 'Solo se usa cuando NO hay URL de delegación. A dónde manda Keycloak el navegador después de cerrar la sesión SSO en el logout directo. Vacío = home del aula. Debe estar en "Valid post logout redirect URIs" del client en Keycloak.';
 
 $string['error_missing_config'] = 'Falta un ajuste requerido de Keycloak: {$a}';
 

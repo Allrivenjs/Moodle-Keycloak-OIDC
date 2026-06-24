@@ -39,9 +39,15 @@ $enabled = array_filter(explode(',', (string) get_config('core', 'auth')));
 cli_writeln('auth_oauth2:    ' . (in_array('oauth2', $enabled, true) ? 'habilitado' : 'DESHABILITADO'));
 
 $logouton = (int) get_config('local_adipakeycloak', 'kc_logout_enabled');
+$delegate = (string) get_config('local_adipakeycloak', 'kc_logout_delegate_url');
 $postlogout = (string) get_config('local_adipakeycloak', 'kc_post_logout_redirect');
 cli_writeln('logout federado: ' . ($logouton ? 'habilitado' : 'deshabilitado'));
-cli_writeln('post_logout:    ' . ($postlogout !== '' ? $postlogout : $CFG->wwwroot . '/ (default home)'));
+if ($delegate !== '') {
+    cli_writeln('logout modo:    delegado a WP (silencioso) -> ' . $delegate);
+} else {
+    cli_writeln('logout modo:    directo a Keycloak (con confirmación)');
+    cli_writeln('post_logout:    ' . ($postlogout !== '' ? $postlogout : $CFG->wwwroot . '/ (default home)'));
+}
 
 $found = false;
 foreach (\core\oauth2\issuer::get_records() as $issuer) {

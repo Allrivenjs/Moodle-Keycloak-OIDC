@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 — 2026-06-24
+
+- **Logout por delegación (recomendado para despliegues con WordPress).** Nuevo
+  setting `kc_logout_delegate_url`: si se define, al salir del aula se cierra la
+  sesión Moodle y se redirige a esa URL (típicamente el endpoint de logout
+  coordinado de WP, ej. `https://adipa.mx/sesion/logout-moodle`), que cierra WP
+  y hace el logout SSO de Keycloak **silencioso** (WP tiene el id_token →
+  id_token_hint → sin página de confirmación). No requiere cambios en Keycloak.
+- El logout directo contra Keycloak (con confirmación de un clic) queda como
+  **fallback** cuando no hay delegate configurado.
+- `cli/status.php` reporta el modo de logout (delegado vs directo).
+
 ## 1.1.1 — 2026-06-24
 
 - **Fix gating del logout federado.** El hook filtraba por `$USER->auth ===

@@ -120,7 +120,18 @@ if ($hassiteconfig) {
         1
     ));
 
-    // Optional post-logout landing URL (must be whitelisted in the KC client).
+    // Preferred path: delegate federated logout to a downstream URL (e.g. the
+    // WordPress coordinated-logout endpoint, which also does a silent KC logout).
+    $settings->add(new admin_setting_configtext(
+        'local_adipakeycloak/kc_logout_delegate_url',
+        get_string('setting_logout_delegate_url', 'local_adipakeycloak'),
+        get_string('setting_logout_delegate_url_desc', 'local_adipakeycloak'),
+        '',
+        PARAM_URL
+    ));
+
+    // Fallback only: post-logout landing URL for the direct Keycloak logout
+    // (used when no delegate URL is set). Must be whitelisted in the KC client.
     $settings->add(new admin_setting_configtext(
         'local_adipakeycloak/kc_post_logout_redirect',
         get_string('setting_post_logout_redirect', 'local_adipakeycloak'),

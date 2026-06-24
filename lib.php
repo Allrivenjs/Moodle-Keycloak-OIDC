@@ -113,7 +113,26 @@ function local_adipakeycloak_after_config(): void {
         return;
     }
 
-    // Resolve the Keycloak end_session endpoint from the saved settings.
+    // --- Preferred path: delegate the federated logout downstream ----------
+    //
+    // In a WordPress-fronted deployment the cleanest single-logout is to hand
+    // off to the WP coordinated-logout endpoint (e.g.
+    // https://adipa.mx/sesion/logout-moodle): it closes the WP session and then
+    // performs a *silent* Keycloak RP-Initiated logout, because WP holds the
+    // user's id_token (id_token_hint → no Keycloak confirmation page). We just
+    // tear down the Moodle session and send the browser there. No Keycloak
+    // config or client changes needed.
+    $delegate = trim((string) get_config('local_adipakeycloak', 'kc_logout_delegate_url'));
+    if ($delegate !== '') {
+        require_logout();
+        redirect($delegate);
+    }
+
+    // --- Fallback: RP-Initiated logout straight against Keycloak ------------
+    //
+    // For deployments without a WP front (or no delegate configured). Needs the
+    // full issuer config. Without an id_token_hint (auth_oauth2 never stores it)
+    // Keycloak shows a one-click confirmation page.
     $cfg = \local_adipakeycloak\provisioner::config_from_settings();
     if (empty($cfg['baseurl']) || empty($cfg['realm']) || empty($cfg['clientid'])) {
         return; // Not configured — fall through to the normal Moodle logout.
@@ -125,10 +144,8 @@ function local_adipakeycloak_after_config(): void {
     }
 
     // Where Keycloak sends the browser after killing the SSO session. Defaults
-    // to the aula home. Point it at the WordPress coordinated-logout endpoint
-    // (e.g. https://adipa.mx/?adipa_bridge_logout=1) to also close the WP
-    // session — that URL must be whitelisted in the client's
-    // "Valid post logout redirect URIs".
+    // to the aula home. Must be whitelisted in the client's "Valid post logout
+    // redirect URIs".
     $postlogout = trim((string) get_config('local_adipakeycloak', 'kc_post_logout_redirect'));
     if ($postlogout === '') {
         $postlogout = $CFG->wwwroot . '/';

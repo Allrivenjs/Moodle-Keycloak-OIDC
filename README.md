@@ -81,16 +81,41 @@ motor**.
 `lib.php` registra `local_adipakeycloak_after_config()` (callback `after_config`
 de `lib/setup.php`, corre tras iniciar sesión con `$USER` listo). En el endpoint
 `/login/logout.php`, para cualquier usuario autenticado **no-admin** y con
-`sesskey` válido:
+`sesskey` válido, mata la sesión Moodle y federa el logout. Hay dos modos:
+
+### Modo A — delegación a WordPress (recomendado, silencioso)
+
+Si `kc_logout_delegate_url` está definido (ej. el endpoint de logout coordinado
+de WP), el aula delega ahí. WP cierra su sesión y hace el logout de Keycloak
+**con `id_token_hint`** (lo tiene guardado), así que Keycloak **no** muestra
+confirmación. SLO completo y silencioso, **sin tocar Keycloak**:
 
 ```
 "Cerrar sesión" en el aula
-   → require_logout()  (mata la sesión Moodle, dispara eventos/hooks normales)
+   → require_logout()                    (sesión Moodle cerrada)
+   → redirige a  https://adipa.mx/sesion/logout-moodle
+       → WP cierra su sesión (wp_logout)
+       → WP → Keycloak end_session  (id_token_hint → silencioso)
+       → Keycloak cierra la sesión SSO del realm
+       → vuelve a la home de WP
+```
+
+### Modo B — directo a Keycloak (fallback, sin WP)
+
+Si NO hay delegate, el aula contacta Keycloak directo:
+
+```
+"Cerrar sesión" en el aula
+   → require_logout()                    (sesión Moodle cerrada)
    → redirige a Keycloak end_session_endpoint
         ?client_id=<aula-...-oidc>&post_logout_redirect_uri=<retorno>
    → Keycloak cierra la sesión SSO del realm
-   → vuelve a post_logout_redirect_uri (home del aula, o el endpoint del WP)
+   → vuelve a post_logout_redirect_uri (home del aula)
 ```
+
+Sin `id_token_hint` (auth_oauth2 no lo guarda), Keycloak muestra una
+confirmación de un clic. La `post_logout_redirect_uri` debe estar whitelisteada
+en el client.
 
 Los **administradores del sitio** (`is_siteadmin`) y los invitados **no** se ven
 afectados: salen con el logout normal de Moodle (preserva el acceso local de
